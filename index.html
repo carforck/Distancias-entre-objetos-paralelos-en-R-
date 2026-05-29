@@ -1,0 +1,1988 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Distancias entre objetos paralelos en R³</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+    --bg-0: #0a0f1c;
+    --bg-1: #111827;
+    --panel: #1a2236;
+    --panel-2: #232d44;
+    --panel-3: #2d3a55;
+    --border: #2e3a55;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #06b6d4;
+    --accent-2: #fbbf24;
+    --accent-3: #a78bfa;
+    --ok: #22c55e;
+    --err: #ef4444;
+    --pink: #ec4899;
+    --shadow: 0 4px 20px rgba(0,0,0,.35);
+    --glow: 0 0 0 1px rgba(6, 182, 212, .35);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: radial-gradient(ellipse at top, #1e2a44 0%, var(--bg-0) 60%);
+    color: var(--text);
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    grid-template-rows: auto 1fr;
+    height: 100vh;
+    overflow: hidden;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ===================== HEADER ===================== */
+header {
+    grid-column: 1 / 3;
+    padding: 16px 26px;
+    background: linear-gradient(90deg, #0c1326 0%, #0e1832 60%, #1a2647 100%);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.3);
+}
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+.logo {
+    width: 42px; height: 42px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-3) 100%);
+    display: grid; place-items: center;
+    box-shadow: 0 6px 18px rgba(6,182,212,.35);
+    font-size: 1.2rem;
+}
+.titles h1 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -.01em;
+}
+.titles p {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 2px;
+}
+.authors {
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-align: right;
+    line-height: 1.5;
+}
+.authors strong { color: var(--text); font-weight: 600; }
+
+/* ===================== ASIDE ===================== */
+aside {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 18px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--panel-3) transparent;
+}
+aside::-webkit-scrollbar { width: 8px; }
+aside::-webkit-scrollbar-thumb { background: var(--panel-3); border-radius: 4px; }
+aside::-webkit-scrollbar-track { background: transparent; }
+
+/* ===================== TABS ===================== */
+.tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    margin-bottom: 16px;
+}
+.tab {
+    padding: 11px 8px;
+    background: var(--panel-2);
+    color: var(--muted);
+    border: 1px solid transparent;
+    border-radius: 9px;
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 600;
+    transition: all .18s ease;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+.tab .ic { font-size: 1.1rem; opacity: .9; }
+.tab:hover {
+    background: var(--panel-3);
+    color: var(--text);
+    transform: translateY(-1px);
+}
+.tab.active {
+    background: linear-gradient(135deg, var(--accent) 0%, #0891b2 100%);
+    color: white;
+    border-color: var(--accent);
+    box-shadow: 0 4px 14px rgba(6,182,212,.4);
+}
+.tab.active .ic { opacity: 1; }
+
+/* ===================== SECTION ===================== */
+.section { display: none; animation: fadeIn .25s ease; }
+.section.active { display: block; }
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.section-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin: 0 0 4px;
+    color: var(--text);
+}
+.section-subtitle {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-bottom: 12px;
+}
+
+.formula-box {
+    background: linear-gradient(135deg, #0f1a30 0%, #131e36 100%);
+    border-left: 3px solid var(--accent-2);
+    padding: 10px 12px;
+    margin: 10px 0 16px;
+    font-family: 'JetBrains Mono', 'Cambria Math', monospace;
+    font-size: 0.85rem;
+    color: #fde68a;
+    border-radius: 6px;
+    overflow-x: auto;
+    box-shadow: inset 0 0 0 1px rgba(251,191,36,.1);
+}
+
+/* ===================== INPUTS ===================== */
+.input-group {
+    margin-bottom: 12px;
+}
+.input-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.74rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-weight: 500;
+}
+.input-label .badge-color {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+}
+.row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+}
+.row.three { grid-template-columns: repeat(3, 1fr); }
+.coord {
+    position: relative;
+}
+.coord .coord-label {
+    position: absolute;
+    top: 4px; left: 7px;
+    font-size: 0.6rem;
+    color: var(--accent);
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    pointer-events: none;
+}
+input[type="number"] {
+    width: 100%;
+    padding: 14px 8px 6px;
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    transition: all .15s;
+}
+input[type="number"]:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: var(--glow);
+    background: #1f2942;
+}
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; }
+
+/* ===================== RESULT BOX ===================== */
+.result-box {
+    margin-top: 16px;
+    padding: 16px;
+    background: linear-gradient(135deg, #0e3a4a 0%, #134e4a 60%, #1a4731 100%);
+    border-radius: 12px;
+    border: 1px solid rgba(6,182,212,.3);
+    box-shadow: 0 8px 24px rgba(6,182,212,.12), inset 0 1px 0 rgba(255,255,255,.05);
+    position: relative;
+    overflow: hidden;
+}
+.result-box::before {
+    content: '';
+    position: absolute;
+    top: -50%; right: -20%;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(6,182,212,.18) 0%, transparent 70%);
+    pointer-events: none;
+}
+.result-label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    font-weight: 600;
+}
+.result-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 2.4rem;
+    font-weight: 800;
+    color: var(--accent-2);
+    margin: 4px 0 6px;
+    line-height: 1;
+    text-shadow: 0 0 22px rgba(251,191,36,.3);
+    letter-spacing: -.02em;
+}
+.result-unit {
+    font-size: 0.95rem;
+    color: var(--muted);
+    font-weight: 500;
+    margin-left: 4px;
+}
+.result-detail {
+    font-size: 0.78rem;
+    color: #cbd5e1;
+    line-height: 1.55;
+    margin-top: 8px;
+}
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 12px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    margin-top: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+.badge.ok { background: rgba(34,197,94,.18); color: #4ade80; border: 1px solid rgba(34,197,94,.4); }
+.badge.err { background: rgba(239,68,68,.18); color: #fca5a5; border: 1px solid rgba(239,68,68,.4); }
+.badge.info { background: rgba(167,139,250,.18); color: #c4b5fd; border: 1px solid rgba(167,139,250,.4); }
+
+/* ===================== STEPS ===================== */
+.steps-toggle {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all .15s;
+}
+.steps-toggle:hover {
+    background: var(--panel-3);
+    border-color: var(--accent);
+}
+.steps-toggle .arrow {
+    transition: transform .2s;
+    font-size: 0.7rem;
+}
+.steps-toggle.open .arrow { transform: rotate(180deg); }
+.steps-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height .3s ease;
+    background: var(--panel-2);
+    border-radius: 0 0 8px 8px;
+    margin-top: -4px;
+}
+.steps-body.open {
+    max-height: 1000px;
+    border: 1px solid var(--border);
+    border-top: none;
+    margin-top: -2px;
+    padding: 10px 14px 12px;
+}
+.step {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: #e0e7ff;
+    padding: 5px 0;
+    border-bottom: 1px dashed rgba(255,255,255,.06);
+    line-height: 1.6;
+}
+.step:last-child { border-bottom: none; }
+.step .k { color: var(--accent); font-weight: 600; }
+.step .v { color: var(--accent-2); }
+.step .op { color: #a78bfa; }
+
+/* ===================== EXAMPLES ===================== */
+.examples {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+}
+.examples-title {
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+.example-btn {
+    display: flex;
+    width: 100%;
+    padding: 8px 10px;
+    margin-bottom: 5px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 7px;
+    font-size: 0.74rem;
+    cursor: pointer;
+    text-align: left;
+    transition: all .15s;
+    font-family: 'JetBrains Mono', monospace;
+    line-height: 1.45;
+}
+.example-btn:hover {
+    border-color: var(--accent);
+    background: rgba(6,182,212,.08);
+    color: var(--text);
+    transform: translateX(2px);
+}
+
+/* ===================== MAIN ===================== */
+main {
+    position: relative;
+    background: radial-gradient(circle at center, #0f1a30 0%, var(--bg-0) 80%);
+}
+canvas { display: block; }
+
+/* Overlay info */
+.legend {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    background: rgba(15,23,42,.85);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 0.78rem;
+    box-shadow: var(--shadow);
+    z-index: 5;
+}
+.legend-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 0;
+}
+.legend .dot {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 6px currentColor;
+}
+
+.controls-hint {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    background: rgba(15,23,42,.85);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 0.72rem;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    z-index: 5;
+}
+.controls-hint kbd {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1px 5px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text);
+    margin: 0 2px;
+}
+
+.coord-display {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    background: rgba(15,23,42,.85);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 0.75rem;
+    box-shadow: var(--shadow);
+    z-index: 5;
+    font-family: 'JetBrains Mono', monospace;
+    min-width: 200px;
+}
+.coord-display .title {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+}
+.coord-display .item {
+    color: #e0e7ff;
+    padding: 2px 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+}
+.coord-display .item .lbl { color: var(--muted); }
+
+/* View options */
+.view-options {
+    position: absolute;
+    bottom: 14px;
+    right: 14px;
+    display: flex;
+    gap: 6px;
+    z-index: 5;
+}
+.view-btn {
+    background: rgba(15,23,42,.85);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 11px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 0.72rem;
+    font-weight: 500;
+    transition: all .15s;
+}
+.view-btn:hover {
+    border-color: var(--accent);
+    background: rgba(6,182,212,.15);
+}
+.view-btn.active {
+    border-color: var(--accent);
+    background: rgba(6,182,212,.25);
+    color: var(--accent);
+}
+
+/* ===================== INFO BUTTON ===================== */
+.info-btn {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-3) 100%);
+    color: white;
+    border: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-size: 1.1rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(6,182,212,.4);
+    transition: all .2s ease;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    font-family: 'Inter', sans-serif;
+}
+.info-btn:hover {
+    transform: scale(1.08) rotate(10deg);
+    box-shadow: 0 6px 20px rgba(6,182,212,.6);
+}
+.authors .prof {
+    font-size: 0.68rem;
+    color: var(--accent);
+    font-style: italic;
+}
+
+/* ===================== INTRO MODAL ===================== */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 9, 20, 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 20px;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .55s ease, visibility .55s ease;
+}
+.modal-overlay.show {
+    opacity: 1;
+    visibility: visible;
+    animation: overlayFadeIn .55s ease-out;
+}
+.modal-overlay.closing {
+    animation: overlayFadeOut .4s ease-in forwards;
+}
+@keyframes overlayFadeIn {
+    from { opacity: 0; backdrop-filter: blur(0); -webkit-backdrop-filter: blur(0); }
+    to   { opacity: 1; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+}
+@keyframes overlayFadeOut {
+    from { opacity: 1; }
+    to   { opacity: 0; visibility: hidden; }
+}
+
+.modal-card {
+    width: min(640px, 100%);
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    background: linear-gradient(160deg, #131e36 0%, #0e1832 60%, #0a0f1c 100%);
+    border: 1px solid rgba(6, 182, 212, .35);
+    border-radius: 18px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .55),
+                0 0 0 1px rgba(255, 255, 255, .03),
+                inset 0 1px 0 rgba(255, 255, 255, .05);
+    padding: 28px 30px 24px;
+    position: relative;
+    transform: translateY(40px) scale(.96);
+    opacity: 0;
+    transition: opacity .6s ease, transform .6s cubic-bezier(.16, 1, .3, 1);
+}
+.modal-overlay.show .modal-card {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+    transition-delay: .15s;
+}
+.modal-overlay.closing .modal-card {
+    transform: translateY(20px) scale(.98);
+    opacity: 0;
+    transition: opacity .3s ease, transform .3s ease;
+}
+
+.modal-card::-webkit-scrollbar { width: 6px; }
+.modal-card::-webkit-scrollbar-thumb { background: var(--panel-3); border-radius: 3px; }
+.modal-card::-webkit-scrollbar-track { background: transparent; }
+
+.modal-glow {
+    position: absolute;
+    top: -50px; right: -50px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(6,182,212,.25) 0%, transparent 70%);
+    pointer-events: none;
+    border-radius: 50%;
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 18px;
+    position: relative;
+}
+.modal-header .modal-logo {
+    width: 54px; height: 54px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-3) 100%);
+    display: grid; place-items: center;
+    box-shadow: 0 8px 22px rgba(6,182,212,.4);
+    font-size: 1.6rem;
+    color: white;
+    flex-shrink: 0;
+}
+.modal-title h2 {
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    line-height: 1.25;
+}
+.modal-title p {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 4px;
+}
+
+.modal-section { margin-bottom: 18px; }
+.modal-section:last-of-type { margin-bottom: 22px; }
+.modal-section h3 {
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.modal-section h3 .accent-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border) 0%, transparent 100%);
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+.info-card {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    transition: all .2s;
+}
+.info-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(0,0,0,.3);
+}
+.info-card .lbl {
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+    margin-bottom: 3px;
+}
+.info-card .val {
+    font-size: 0.85rem;
+    color: var(--text);
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+}
+.info-card.full { grid-column: 1 / -1; }
+
+.docente-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: linear-gradient(135deg, rgba(167,139,250,.15) 0%, rgba(6,182,212,.1) 100%);
+    border: 1px solid rgba(167,139,250,.3);
+    border-radius: 10px;
+    padding: 12px 14px;
+}
+.docente-card .avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent-3) 0%, var(--accent) 100%);
+    display: grid; place-items: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+.docente-card .name {
+    font-weight: 700;
+    font-size: 0.92rem;
+}
+.docente-card .role {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 2px;
+}
+
+.team-list {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+.team-member {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 10px;
+    text-align: center;
+    transition: all .25s ease;
+    position: relative;
+    overflow: hidden;
+}
+.team-member::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-3) 100%);
+    opacity: 0;
+    transition: opacity .25s ease;
+    z-index: 0;
+}
+.team-member:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent);
+    box-shadow: 0 8px 18px rgba(6,182,212,.25);
+}
+.team-member > * { position: relative; z-index: 1; }
+.team-member .member-avatar {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-3) 100%);
+    display: grid; place-items: center;
+    margin: 0 auto 6px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: white;
+}
+.team-member .member-name {
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.modal-cta {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent) 0%, #0891b2 100%);
+    color: white;
+    border: none;
+    padding: 14px;
+    border-radius: 11px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    box-shadow: 0 8px 22px rgba(6,182,212,.4);
+    transition: all .2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+.modal-cta:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(6,182,212,.55);
+}
+.modal-cta:active {
+    transform: translateY(0);
+}
+.modal-cta .arrow-icon {
+    transition: transform .2s;
+}
+.modal-cta:hover .arrow-icon {
+    transform: translateX(4px);
+}
+
+/* ===================== RESPONSIVE ===================== */
+@media (max-width: 1024px) {
+    body {
+        grid-template-columns: 360px 1fr;
+    }
+    .authors { font-size: 0.66rem; }
+}
+
+@media (max-width: 860px) {
+    body {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto 1fr;
+        height: auto;
+        min-height: 100vh;
+        overflow: auto;
+    }
+    header {
+        flex-wrap: wrap;
+        padding: 12px 16px;
+        gap: 12px;
+    }
+    .brand { flex: 1 1 auto; }
+    .authors {
+        flex: 1 1 100%;
+        text-align: left;
+        font-size: 0.7rem;
+        order: 3;
+    }
+    .info-btn { order: 2; }
+    aside {
+        max-height: none;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 14px;
+    }
+    main {
+        height: 60vh;
+        min-height: 380px;
+    }
+    .legend, .coord-display {
+        font-size: 0.7rem;
+        padding: 8px 10px;
+    }
+    .coord-display { min-width: 160px; }
+    .info-grid { grid-template-columns: 1fr; }
+    .team-list { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 520px) {
+    header { padding: 10px 12px; }
+    .titles h1 { font-size: 0.92rem; }
+    .titles p { font-size: 0.68rem; }
+    .logo { width: 36px; height: 36px; font-size: 1rem; }
+    .tabs { grid-template-columns: repeat(2, 1fr); }
+    .tab { font-size: 0.7rem; padding: 9px 6px; }
+    .result-value { font-size: 1.9rem; }
+    .row { grid-template-columns: repeat(2, 1fr); }
+    .row.three { grid-template-columns: repeat(3, 1fr); }
+    input[type="number"] { font-size: 0.8rem; }
+    main { height: 55vh; min-height: 320px; }
+    .coord-display {
+        top: auto;
+        bottom: 60px;
+        right: 10px;
+        left: 10px;
+        font-size: 0.65rem;
+        min-width: 0;
+    }
+    .legend {
+        top: 10px;
+        left: 10px;
+        font-size: 0.66rem;
+        padding: 6px 9px;
+    }
+    .controls-hint { display: none; }
+    .view-options {
+        bottom: 10px;
+        right: 10px;
+        flex-wrap: wrap;
+        max-width: 60%;
+        justify-content: flex-end;
+    }
+    .view-btn { font-size: 0.65rem; padding: 5px 8px; }
+    .modal-card { padding: 22px 18px 18px; }
+    .modal-header .modal-logo { width: 44px; height: 44px; font-size: 1.3rem; }
+    .modal-title h2 { font-size: 1rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- =========================== INTRO MODAL =========================== -->
+<div class="modal-overlay" id="introModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+        <div class="modal-glow"></div>
+
+        <div class="modal-header">
+            <div class="modal-logo">∡</div>
+            <div class="modal-title">
+                <h2 id="modalTitle">Distancias entre objetos paralelos en R³</h2>
+                <p>Proyecto · Visualizador interactivo 3D</p>
+            </div>
+        </div>
+
+        <div class="modal-section">
+            <h3>📚 Asignatura <span class="accent-line"></span></h3>
+            <div class="info-grid">
+                <div class="info-card full">
+                    <div class="lbl">Materia</div>
+                    <div class="val">Cálculo de Varias Variables</div>
+                </div>
+                <div class="info-card">
+                    <div class="lbl">Código</div>
+                    <div class="val">BAS_CIEN 3989C3HT3 — 160</div>
+                </div>
+                <div class="info-card">
+                    <div class="lbl">Horario</div>
+                    <div class="val">1:00 PM – 3:15 PM</div>
+                </div>
+                <div class="info-card full">
+                    <div class="lbl">Aula</div>
+                    <div class="val">Edificio Cedesarrollo · AULSB_F601</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-section">
+            <h3>👨‍🏫 Docente <span class="accent-line"></span></h3>
+            <div class="docente-card">
+                <div class="avatar">👨‍🏫</div>
+                <div>
+                    <div class="name">William José Arellano De La Haye</div>
+                    <div class="role">Profesor titular</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-section">
+            <h3>👥 Integrantes <span class="accent-line"></span></h3>
+            <ul class="team-list">
+                <li class="team-member">
+                    <div class="member-avatar">JP</div>
+                    <div class="member-name">Jesus Payares</div>
+                </li>
+                <li class="team-member">
+                    <div class="member-avatar">SF</div>
+                    <div class="member-name">Samuel Falquez</div>
+                </li>
+                <li class="team-member">
+                    <div class="member-avatar">CC</div>
+                    <div class="member-name">Carlos Carranza</div>
+                </li>
+            </ul>
+        </div>
+
+        <button class="modal-cta" id="closeModalBtn" type="button">
+            <span>Iniciar visualizador</span>
+            <span class="arrow-icon">→</span>
+        </button>
+    </div>
+</div>
+
+<header>
+    <div class="brand">
+        <div class="logo">∡</div>
+        <div class="titles">
+            <h1>Distancias entre objetos paralelos en R³</h1>
+            <p>Visualizador interactivo · Cálculo de Varias Variables</p>
+        </div>
+    </div>
+    <div class="authors">
+        <strong>Jesus Payares</strong> · <strong>Samuel Falquez</strong> · <strong>Carlos Carranza</strong><br>
+        <span class="prof">Docente: William José Arellano De La Haye</span>
+    </div>
+    <button class="info-btn" id="openInfoBtn" title="Ver información del proyecto" aria-label="Abrir información">ⓘ</button>
+</header>
+
+<aside>
+    <div class="tabs">
+        <div class="tab active" data-tab="pp">
+            <span class="ic">●⏤▱</span>
+            <span>Punto · Plano</span>
+        </div>
+        <div class="tab" data-tab="planos">
+            <span class="ic">▱⏤▱</span>
+            <span>Plano · Plano</span>
+        </div>
+        <div class="tab" data-tab="rectas">
+            <span class="ic">━ ━</span>
+            <span>Recta · Recta</span>
+        </div>
+        <div class="tab" data-tab="rp">
+            <span class="ic">━ ▱</span>
+            <span>Recta · Plano</span>
+        </div>
+    </div>
+
+    <!-- =========== PUNTO - PLANO =========== -->
+    <div class="section active" id="sec-pp">
+        <div class="section-title">Distancia de un punto a un plano</div>
+        <div class="section-subtitle">Encuentra la perpendicular mínima desde un punto cualquiera P al plano π.</div>
+        <div class="formula-box">d = |A·x₀ + B·y₀ + C·z₀ + D| / √(A² + B² + C²)</div>
+
+        <div class="input-group">
+            <div class="input-label">
+                <span class="badge-color" style="background:#ef4444"></span>
+                Punto P (x₀, y₀, z₀)
+            </div>
+            <div class="row three">
+                <div class="coord"><span class="coord-label">x</span><input type="number" id="pp_x" value="7" step="0.5"></div>
+                <div class="coord"><span class="coord-label">y</span><input type="number" id="pp_y" value="3" step="0.5"></div>
+                <div class="coord"><span class="coord-label">z</span><input type="number" id="pp_z" value="-1" step="0.5"></div>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <div class="input-label">
+                <span class="badge-color" style="background:#06b6d4"></span>
+                Plano π : A·x + B·y + C·z + D = 0
+            </div>
+            <div class="row">
+                <div class="coord"><span class="coord-label">A</span><input type="number" id="pp_A" value="2" step="0.5"></div>
+                <div class="coord"><span class="coord-label">B</span><input type="number" id="pp_B" value="-2" step="0.5"></div>
+                <div class="coord"><span class="coord-label">C</span><input type="number" id="pp_C" value="1" step="0.5"></div>
+                <div class="coord"><span class="coord-label">D</span><input type="number" id="pp_D" value="2" step="0.5"></div>
+            </div>
+        </div>
+
+        <div class="result-box">
+            <div class="result-label">Distancia d(P, π)</div>
+            <div class="result-value" id="pp_res">—<span class="result-unit">u</span></div>
+            <div class="result-detail" id="pp_det"></div>
+        </div>
+
+        <button class="steps-toggle" onclick="toggleSteps('pp')">
+            <span>📐 Desglose paso a paso</span>
+            <span class="arrow">▼</span>
+        </button>
+        <div class="steps-body" id="pp_steps"></div>
+
+        <div class="examples">
+            <div class="examples-title">Ejemplos rápidos</div>
+            <button class="example-btn" onclick="cargarEjemploPP(7,3,-1, 2,-2,1,2)">P(7,3,-1) ;  2x-2y+z+2=0  →  d=3</button>
+            <button class="example-btn" onclick="cargarEjemploPP(3,-1,2, 2,-2,1,-5)">P(3,-1,2) ;  2x-2y+z-5=0  →  d=5/3</button>
+            <button class="example-btn" onclick="cargarEjemploPP(1,1,1, 1,1,1,-6)">P(1,1,1) ;  x+y+z-6=0  →  d=√3</button>
+            <button class="example-btn" onclick="cargarEjemploPP(0,0,0, 3,4,0,-10)">O(0,0,0) ;  3x+4y=10  →  d=2</button>
+        </div>
+    </div>
+
+    <!-- =========== PLANO - PLANO =========== -->
+    <div class="section" id="sec-planos">
+        <div class="section-title">Distancia entre planos paralelos</div>
+        <div class="section-subtitle">Mide la separación constante entre dos planos paralelos π₁ y π₂.</div>
+        <div class="formula-box">d = |D₁ − D₂| / √(A² + B² + C²)</div>
+
+        <div class="input-group">
+            <div class="input-label">
+                <span class="badge-color" style="background:#06b6d4"></span>
+                Plano π₁ : A₁·x + B₁·y + C₁·z + D₁ = 0
+            </div>
+            <div class="row">
+                <div class="coord"><span class="coord-label">A</span><input type="number" id="pl_A1" value="1" step="0.5"></div>
+                <div class="coord"><span class="coord-label">B</span><input type="number" id="pl_B1" value="2" step="0.5"></div>
+                <div class="coord"><span class="coord-label">C</span><input type="number" id="pl_C1" value="-2" step="0.5"></div>
+                <div class="coord"><span class="coord-label">D</span><input type="number" id="pl_D1" value="9" step="0.5"></div>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <div class="input-label">
+                <span class="badge-color" style="background:#ec4899"></span>
+                Plano π₂ : A₂·x + B₂·y + C₂·z + D₂ = 0
+            </div>
+            <div class="row">
+                <div class="coord"><span class="coord-label">A</span><input type="number" id="pl_A2" value="1" step="0.5"></div>
+                <div class="coord"><span class="coord-label">B</span><input type="number" id="pl_B2" value="2" step="0.5"></div>
+                <div class="coord"><span class="coord-label">C</span><input type="number" id="pl_C2" value="-2" step="0.5"></div>
+                <div class="coord"><span class="coord-label">D</span><input type="number" id="pl_D2" value="-12" step="0.5"></div>
+            </div>
+        </div>
+
+        <div class="result-box">
+            <div class="result-label">Distancia d(π₁, π₂)</div>
+            <div class="result-value" id="pl_res">—<span class="result-unit">u</span></div>
+            <div class="result-detail" id="pl_det"></div>
+        </div>
+
+        <button class="steps-toggle" onclick="toggleSteps('pl')">
+            <span>📐 Desglose paso a paso</span>
+            <span class="arrow">▼</span>
+        </button>
+        <div class="steps-body" id="pl_steps"></div>
+
+        <div class="examples">
+            <div class="examples-title">Ejemplos rápidos</div>
+            <button class="example-btn" onclick="cargarEjemploPL(1,2,-2,9, 1,2,-2,-12)">π₁ (D=9), π₂ (D=-12)  →  d=7</button>
+            <button class="example-btn" onclick="cargarEjemploPL(2,4,-4,6, 1,2,-2,-3)">Normales múltiplos (2:1)  →  d=2</button>
+            <button class="example-btn" onclick="cargarEjemploPL(1,0,0,-2, 1,0,0,3)">Planos verticales paralelos  →  d=5</button>
+        </div>
+    </div>
+
+    <!-- =========== RECTA - RECTA =========== -->
+    <div class="section" id="sec-rectas">
+        <div class="section-title">Distancia entre rectas paralelas</div>
+        <div class="section-subtitle">Mide la separación entre dos rectas con la misma dirección.</div>
+        <div class="formula-box">d = |(P₂ − P₁) × v| / |v|</div>
+
+        <div class="input-group">
+            <div class="input-label">
+                <span class="badge-color" style="background:#06b6d4"></span>
+                Recta L₁ — Punto P₁
+            </div>
+            <div class="row three">
+                <div class="coord"><span class="coord-label">x</span><input type="number" id="r_P1x" value="1" step="0.5"></div>
+                <div class="coord"><span class="coord-label">y</span><input type="number" id="r_P1y" value="2" step="0.5"></div>
+                <div class="coord"><span class="coord-label">z</span><input type="number" id="r_P1z" value="3" step="0.5"></div>
+            </div>
+            <div class="input-label" style="margin-top:8px">Vector director v₁</div>
+            <div class="row three">
+                <div class="coord"><span class="coord-label">a</span><input type="number" id="r_v1x" value="2" step="0.5"></div>
+                <div class="coord"><span class="coord-label">b</span><input type="number" id="r_v1y" value="1" step="0.5"></div>
+                <div class="coord"><span class="coord-label">c</span><input type="number" id="r_v1z" value="-1" step="0.5"></div>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <div class="input-label">
+                <span class="badge-color" style="background:#ec4899"></span>
+                Recta L₂ — Punto P₂
+            </div>
+            <div class="row three">
+                <div class="coord"><span class="coord-label">x</span><input type="number" id="r_P2x" value="0" step="0.5"></div>
+                <div class="coord"><span class="coord-label">y</span><input type="number" id="r_P2y" value="0" step="0.5"></div>
+                <div class="coord"><span class="coord-label">z</span><input type="number" id="r_P2z" value="0" step="0.5"></div>
+            </div>
+            <div class="input-label" style="margin-top:8px">Vector director v₂</div>
+            <div class="row three">
+                <div class="coord"><span class="coord-label">a</span><input type="number" id="r_v2x" value="4" step="0.5"></div>
+                <div class="coord"><span class="coord-label">b</span><input type="number" id="r_v2y" value="2" step="0.5"></div>
+                <div class="coord"><span class="coord-label">c</span><input type="number" id="r_v2z" value="-2" step="0.5"></div>
+            </div>
+        </div>
+
+        <div class="result-box">
+            <div class="result-label">Distancia d(L₁, L₂)</div>
+            <div class="result-value" id="r_res">—<span class="result-unit">u</span></div>
+            <div class="result-detail" id="r_det"></div>
+        </div>
+
+        <button class="steps-toggle" onclick="toggleSteps('r')">
+            <span>📐 Desglose paso a paso</span>
+            <span class="arrow">▼</span>
+        </button>
+        <div class="steps-body" id="r_steps"></div>
+    </div>
+
+    <!-- =========== RECTA - PLANO =========== -->
+    <div class="section" id="sec-rp">
+        <div class="section-title">Distancia recta–plano (paralelos)</div>
+        <div class="section-subtitle">Se aplica cuando v · n = 0, es decir, la recta no toca al plano.</div>
+        <div class="formula-box">v · n = 0  ⇒  d(L, π) = d(P₀, π)</div>
+
+        <div class="input-group">
+            <div class="input-label">
+                <span class="badge-color" style="background:#ec4899"></span>
+                Recta L — Punto P₀
+            </div>
+            <div class="row three">
+                <div class="coord"><span class="coord-label">x</span><input type="number" id="rp_Px" value="1" step="0.5"></div>
+                <div class="coord"><span class="coord-label">y</span><input type="number" id="rp_Py" value="1" step="0.5"></div>
+                <div class="coord"><span class="coord-label">z</span><input type="number" id="rp_Pz" value="1" step="0.5"></div>
+            </div>
+            <div class="input-label" style="margin-top:8px">Vector director v</div>
+            <div class="row three">
+                <div class="coord"><span class="coord-label">a</span><input type="number" id="rp_vx" value="1" step="0.5"></div>
+                <div class="coord"><span class="coord-label">b</span><input type="number" id="rp_vy" value="-1" step="0.5"></div>
+                <div class="coord"><span class="coord-label">c</span><input type="number" id="rp_vz" value="0" step="0.5"></div>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <div class="input-label">
+                <span class="badge-color" style="background:#06b6d4"></span>
+                Plano π : A·x + B·y + C·z + D = 0
+            </div>
+            <div class="row">
+                <div class="coord"><span class="coord-label">A</span><input type="number" id="rp_A" value="1" step="0.5"></div>
+                <div class="coord"><span class="coord-label">B</span><input type="number" id="rp_B" value="1" step="0.5"></div>
+                <div class="coord"><span class="coord-label">C</span><input type="number" id="rp_C" value="1" step="0.5"></div>
+                <div class="coord"><span class="coord-label">D</span><input type="number" id="rp_D" value="-6" step="0.5"></div>
+            </div>
+        </div>
+
+        <div class="result-box">
+            <div class="result-label">Distancia d(L, π)</div>
+            <div class="result-value" id="rp_res">—<span class="result-unit">u</span></div>
+            <div class="result-detail" id="rp_det"></div>
+        </div>
+
+        <button class="steps-toggle" onclick="toggleSteps('rp')">
+            <span>📐 Desglose paso a paso</span>
+            <span class="arrow">▼</span>
+        </button>
+        <div class="steps-body" id="rp_steps"></div>
+    </div>
+</aside>
+
+<main>
+    <div class="legend">
+        <div class="legend-row"><span class="dot" style="background:#06b6d4;color:#06b6d4"></span> Objeto primario / Plano</div>
+        <div class="legend-row"><span class="dot" style="background:#ec4899;color:#ec4899"></span> Objeto secundario</div>
+        <div class="legend-row"><span class="dot" style="background:#ef4444;color:#ef4444"></span> Punto P</div>
+        <div class="legend-row"><span class="dot" style="background:#22c55e;color:#22c55e"></span> Pie perpendicular P'</div>
+        <div class="legend-row"><span class="dot" style="background:#fbbf24;color:#fbbf24"></span> Distancia d</div>
+        <div class="legend-row"><span class="dot" style="background:#a78bfa;color:#a78bfa"></span> Vector normal/director</div>
+    </div>
+
+    <div class="coord-display" id="coordDisplay">
+        <div class="title">📍 Coordenadas clave</div>
+        <div id="coordItems"></div>
+    </div>
+
+    <div class="view-options">
+        <button class="view-btn" id="btnAxes" onclick="toggleAxes()">Ejes</button>
+        <button class="view-btn" id="btnGrid" onclick="toggleGrid()">Cuadrícula</button>
+        <button class="view-btn" id="btnLabels" onclick="toggleLabels()">Etiquetas</button>
+        <button class="view-btn" onclick="resetCamera()">↺ Centrar</button>
+    </div>
+
+    <div class="controls-hint">
+        <kbd>Arrastrar</kbd> rotar · <kbd>Rueda</kbd> zoom · <kbd>Doble clic</kbd> centrar
+    </div>
+</main>
+
+<script src="calculos.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* =====================================================================
+ *  ESCENA 3D — versión mejorada con etiquetas, medidas y vectores
+ * ===================================================================== */
+const main = document.querySelector('main');
+const scene = new THREE.Scene();
+scene.background = null;
+scene.fog = new THREE.Fog(0x0a0f1c, 25, 80);
+
+const camera = new THREE.PerspectiveCamera(
+    45, main.clientWidth / main.clientHeight, 0.1, 1000
+);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setSize(main.clientWidth, main.clientHeight);
+main.appendChild(renderer.domElement);
+
+// Iluminación profesional
+scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+const luzPrincipal = new THREE.DirectionalLight(0xffffff, 0.8);
+luzPrincipal.position.set(15, 20, 10);
+scene.add(luzPrincipal);
+const luzRelleno = new THREE.DirectionalLight(0x6080a0, 0.4);
+luzRelleno.position.set(-10, -5, -10);
+scene.add(luzRelleno);
+const luzAcento = new THREE.PointLight(0x06b6d4, 0.6, 40);
+luzAcento.position.set(0, 8, 0);
+scene.add(luzAcento);
+
+/* ========== Etiqueta de texto como sprite (canvas → textura) ========== */
+function crearEtiqueta(texto, color = '#f1f5f9', size = 64, opciones = {}) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (opciones.fondo) {
+        ctx.fillStyle = opciones.fondo;
+        const r = 14;
+        const w = canvas.width - 16, h = canvas.height - 16, x = 8, y = 8;
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+    }
+
+    ctx.font = `bold ${size}px 'JetBrains Mono', monospace`;
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,0.8)';
+    ctx.shadowBlur = 6;
+    ctx.fillText(texto, canvas.width / 2, canvas.height / 2);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.minFilter = THREE.LinearFilter;
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(2, 1, 1);
+    sprite.userData.esEtiqueta = true;
+    return sprite;
+}
+
+/* ========== EJES COORDENADOS con marcas y etiquetas ========== */
+let mostrarEjes = true;
+let mostrarGrid = true;
+let mostrarEtiquetas = true;
+
+const grupoEjes = new THREE.Group();
+const grupoEtiquetas = new THREE.Group();
+
+function crearEjesConMedidas(longitud = 7) {
+    while (grupoEjes.children.length > 0) grupoEjes.remove(grupoEjes.children[0]);
+
+    const ejes = [
+        { dir: [1,0,0], color: 0xef4444, etiqueta: 'X' },
+        { dir: [0,1,0], color: 0x22c55e, etiqueta: 'Y' },
+        { dir: [0,0,1], color: 0x3b82f6, etiqueta: 'Z' }
+    ];
+
+    ejes.forEach(e => {
+        // Línea positiva (con flecha)
+        const dirV = new THREE.Vector3(...e.dir);
+        const flecha = new THREE.ArrowHelper(
+            dirV, new THREE.Vector3(0,0,0), longitud,
+            e.color, 0.4, 0.25
+        );
+        grupoEjes.add(flecha);
+        // Negativa más tenue
+        const geom2 = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(0,0,0),
+            dirV.clone().multiplyScalar(-longitud)
+        ]);
+        const linea2 = new THREE.Line(
+            geom2,
+            new THREE.LineBasicMaterial({ color: e.color, transparent:true, opacity:0.25 })
+        );
+        grupoEjes.add(linea2);
+
+        // Marcas numéricas en el eje
+        for (let i = -longitud + 1; i <= longitud - 1; i++) {
+            if (i === 0) continue;
+            const pos = dirV.clone().multiplyScalar(i);
+            // tick
+            const perp1 = e.etiqueta === 'X' ? [0, 0.1, 0] : (e.etiqueta === 'Y' ? [0.1, 0, 0] : [0.1, 0, 0]);
+            const perp2 = e.etiqueta === 'X' ? [0, -0.1, 0] : (e.etiqueta === 'Y' ? [-0.1, 0, 0] : [-0.1, 0, 0]);
+            const tickGeom = new THREE.BufferGeometry().setFromPoints([
+                pos.clone().add(new THREE.Vector3(...perp1)),
+                pos.clone().add(new THREE.Vector3(...perp2))
+            ]);
+            grupoEjes.add(new THREE.Line(
+                tickGeom,
+                new THREE.LineBasicMaterial({ color: e.color, transparent:true, opacity:0.5 })
+            ));
+            // número
+            if (Math.abs(i) % 2 === 0) {
+                const num = crearEtiqueta(String(i), '#94a3b8', 36);
+                num.scale.set(0.5, 0.25, 1);
+                const offset = e.etiqueta === 'X' ? [0, -0.35, 0] :
+                                e.etiqueta === 'Y' ? [-0.35, 0, 0] :
+                                                     [-0.35, 0, 0];
+                num.position.copy(pos).add(new THREE.Vector3(...offset));
+                num.userData.esMarcaNum = true;
+                grupoEjes.add(num);
+            }
+        }
+
+        // Etiqueta principal del eje
+        const lab = crearEtiqueta(e.etiqueta, '#' + e.color.toString(16).padStart(6,'0'), 84);
+        lab.scale.set(0.9, 0.45, 1);
+        lab.position.copy(dirV.clone().multiplyScalar(longitud + 0.7));
+        grupoEjes.add(lab);
+    });
+}
+crearEjesConMedidas();
+scene.add(grupoEjes);
+
+// Cuadrícula
+const grid = new THREE.GridHelper(16, 16, 0x2e3a55, 0x1a2236);
+grid.rotation.x = Math.PI / 2;
+grid.material.transparent = true;
+grid.material.opacity = 0.6;
+scene.add(grid);
+
+// Origen
+const origenGeom = new THREE.SphereGeometry(0.07, 12, 12);
+const origenMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+scene.add(new THREE.Mesh(origenGeom, origenMat));
+
+// Contenedor para objetos dinámicos
+const dinamicos = new THREE.Group();
+scene.add(dinamicos);
+
+function limpiarDinamicos() {
+    while (dinamicos.children.length > 0) {
+        const obj = dinamicos.children[0];
+        dinamicos.remove(obj);
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+            if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+            else obj.material.dispose();
+        }
+    }
+}
+
+/* =====================================================================
+ *  UTILIDADES DE DIBUJO MEJORADAS
+ * ===================================================================== */
+function dibujarPlano(A, B, C, D, color, opacidad = 0.32, tamano = 7, etiquetaTexto = null) {
+    let punto;
+    if (Math.abs(C) > 1e-6)      punto = new THREE.Vector3(0, 0, -D/C);
+    else if (Math.abs(B) > 1e-6) punto = new THREE.Vector3(0, -D/B, 0);
+    else                          punto = new THREE.Vector3(-D/A, 0, 0);
+
+    const normal = new THREE.Vector3(A, B, C).normalize();
+
+    const geom = new THREE.PlaneGeometry(tamano * 2, tamano * 2, 12, 12);
+    const mat = new THREE.MeshPhongMaterial({
+        color,
+        transparent: true,
+        opacity: opacidad,
+        side: THREE.DoubleSide,
+        shininess: 30,
+        emissive: color,
+        emissiveIntensity: 0.05
+    });
+    const malla = new THREE.Mesh(geom, mat);
+
+    const z = new THREE.Vector3(0, 0, 1);
+    malla.quaternion.setFromUnitVectors(z, normal);
+    malla.position.copy(punto);
+
+    // Bordes
+    const edgesGeom = new THREE.EdgesGeometry(new THREE.PlaneGeometry(tamano * 2, tamano * 2));
+    const edges = new THREE.LineSegments(
+        edgesGeom,
+        new THREE.LineBasicMaterial({ color, linewidth: 2, transparent:true, opacity:0.85 })
+    );
+    edges.quaternion.copy(malla.quaternion);
+    edges.position.copy(malla.position);
+
+    // Cuadrícula sobre el plano
+    const subdivs = 6;
+    const lineas = new THREE.Group();
+    for (let i = 1; i < subdivs; i++) {
+        const t = (i / subdivs) * 2 - 1;
+        const x = t * tamano;
+        const h = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(x, -tamano, 0),
+            new THREE.Vector3(x,  tamano, 0)
+        ]);
+        const v = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(-tamano, x, 0),
+            new THREE.Vector3( tamano, x, 0)
+        ]);
+        const lm = new THREE.LineBasicMaterial({ color, transparent:true, opacity:0.22 });
+        lineas.add(new THREE.Line(h, lm));
+        lineas.add(new THREE.Line(v, lm));
+    }
+    lineas.quaternion.copy(malla.quaternion);
+    lineas.position.copy(malla.position);
+
+    dinamicos.add(malla);
+    dinamicos.add(edges);
+    dinamicos.add(lineas);
+
+    // Vector normal como flecha
+    const flechaN = new THREE.ArrowHelper(
+        normal, punto, 2, 0xa78bfa, 0.3, 0.18
+    );
+    dinamicos.add(flechaN);
+
+    if (etiquetaTexto && mostrarEtiquetas) {
+        const lab = crearEtiqueta(etiquetaTexto,
+            '#' + color.toString(16).padStart(6,'0'),
+            58, { fondo: 'rgba(15,23,42,0.85)' });
+        lab.scale.set(1.4, 0.7, 1);
+        lab.position.copy(punto).add(normal.clone().multiplyScalar(0.3));
+        lab.position.add(new THREE.Vector3(tamano * 0.65, 0, 0).applyQuaternion(malla.quaternion));
+        dinamicos.add(lab);
+    }
+
+    return { malla, normal, punto };
+}
+
+function dibujarPunto(p, color = 0xef4444, radio = 0.18, etiqueta = null) {
+    const geom = new THREE.SphereGeometry(radio, 20, 20);
+    const mat = new THREE.MeshPhongMaterial({
+        color, emissive: color, emissiveIntensity: 0.4, shininess: 100
+    });
+    const esfera = new THREE.Mesh(geom, mat);
+    esfera.position.set(...p);
+    dinamicos.add(esfera);
+
+    // Halo brillante
+    const haloGeom = new THREE.SphereGeometry(radio * 1.8, 16, 16);
+    const haloMat = new THREE.MeshBasicMaterial({
+        color, transparent: true, opacity: 0.2
+    });
+    const halo = new THREE.Mesh(haloGeom, haloMat);
+    halo.position.set(...p);
+    dinamicos.add(halo);
+
+    if (etiqueta && mostrarEtiquetas) {
+        const lab = crearEtiqueta(etiqueta, '#' + color.toString(16).padStart(6,'0'),
+            54, { fondo: 'rgba(15,23,42,0.85)' });
+        lab.scale.set(1.2, 0.6, 1);
+        lab.position.set(p[0], p[1] + 0.45, p[2]);
+        dinamicos.add(lab);
+    }
+    return esfera;
+}
+
+function dibujarRecta(P, v, color = 0x06b6d4, longitud = 9, etiqueta = null) {
+    const p0 = new THREE.Vector3(...P);
+    const dir = new THREE.Vector3(...v).normalize();
+    const a = p0.clone().addScaledVector(dir, -longitud);
+    const b = p0.clone().addScaledVector(dir,  longitud);
+
+    // Tubo para que sea más grueso/visible
+    const path = new THREE.LineCurve3(a, b);
+    const geom = new THREE.TubeGeometry(path, 1, 0.04, 8, false);
+    const mat = new THREE.MeshPhongMaterial({
+        color, emissive: color, emissiveIntensity: 0.3
+    });
+    const tubo = new THREE.Mesh(geom, mat);
+    dinamicos.add(tubo);
+
+    // Flecha indicando dirección
+    const flecha = new THREE.ArrowHelper(dir, p0, 1.5, color, 0.3, 0.15);
+    dinamicos.add(flecha);
+
+    if (etiqueta && mostrarEtiquetas) {
+        const lab = crearEtiqueta(etiqueta, '#' + color.toString(16).padStart(6,'0'),
+            54, { fondo: 'rgba(15,23,42,0.85)' });
+        lab.scale.set(1.2, 0.6, 1);
+        lab.position.copy(b).addScaledVector(dir, -0.5);
+        lab.position.y += 0.4;
+        dinamicos.add(lab);
+    }
+    return tubo;
+}
+
+function dibujarSegmentoDistancia(p1, p2, distancia, color = 0xfbbf24) {
+    const a = new THREE.Vector3(...p1);
+    const b = new THREE.Vector3(...p2);
+
+    // Tubo principal
+    const path = new THREE.LineCurve3(a, b);
+    const geom = new THREE.TubeGeometry(path, 16, 0.06, 12, false);
+    const mat = new THREE.MeshPhongMaterial({
+        color, emissive: color, emissiveIntensity: 0.5
+    });
+    const tubo = new THREE.Mesh(geom, mat);
+    dinamicos.add(tubo);
+
+    // Marcadores en los extremos (small caps)
+    const sgeom = new THREE.SphereGeometry(0.12, 12, 12);
+    const smat = new THREE.MeshPhongMaterial({ color, emissive: color, emissiveIntensity: 0.4 });
+    const s1 = new THREE.Mesh(sgeom, smat); s1.position.copy(a); dinamicos.add(s1);
+    const s2 = new THREE.Mesh(sgeom, smat); s2.position.copy(b); dinamicos.add(s2);
+
+    // Etiqueta con el valor de la distancia
+    if (mostrarEtiquetas) {
+        const medio = a.clone().add(b).multiplyScalar(0.5);
+        const dir = b.clone().sub(a).normalize();
+        const perp = new THREE.Vector3(0, 1, 0);
+        if (Math.abs(dir.dot(perp)) > 0.95) perp.set(1, 0, 0);
+        const offset = new THREE.Vector3().crossVectors(dir, perp).normalize().multiplyScalar(0.5);
+
+        const lab = crearEtiqueta(`d = ${distancia.toFixed(3)}`, '#fbbf24',
+            54, { fondo: 'rgba(15,23,42,0.9)' });
+        lab.scale.set(2, 1, 1);
+        lab.position.copy(medio).add(offset);
+        dinamicos.add(lab);
+    }
+
+    // Marcas perpendiculares en los extremos (señal de ángulo recto)
+    const indicadorAngulo = (punto, hacia) => {
+        const dirAB = b.clone().sub(a).normalize();
+        const tam = 0.25;
+        const p1L = punto.clone().add(dirAB.clone().multiplyScalar(hacia * tam));
+        // Necesitamos un perpendicular en el plano del objeto al que llegamos
+        const perpAux = new THREE.Vector3(0, 0, 1);
+        if (Math.abs(dirAB.dot(perpAux)) > 0.95) perpAux.set(0, 1, 0);
+        const perpDir = new THREE.Vector3().crossVectors(dirAB, perpAux).normalize();
+        const p2L = p1L.clone().add(perpDir.multiplyScalar(tam));
+        const p3L = punto.clone().add(perpDir.multiplyScalar(tam));
+        const g = new THREE.BufferGeometry().setFromPoints([p1L, p2L, p3L]);
+        const m = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.7 });
+        dinamicos.add(new THREE.Line(g, m));
+    };
+    // (opcional, no esencial)
+
+    return tubo;
+}
+
+/* =====================================================================
+ *  CONTROLES DE CÁMARA
+ * ===================================================================== */
+let rotando = false, sx = 0, sy = 0;
+let radio = 22, theta = Math.PI / 4, phi = Math.PI / 3;
+function actualizarCamara() {
+    camera.position.x = radio * Math.sin(phi) * Math.cos(theta);
+    camera.position.z = radio * Math.sin(phi) * Math.sin(theta);
+    camera.position.y = radio * Math.cos(phi);
+    camera.lookAt(0, 0, 0);
+}
+actualizarCamara();
+
+renderer.domElement.addEventListener('mousedown', e => {
+    rotando = true; sx = e.clientX; sy = e.clientY;
+    renderer.domElement.style.cursor = 'grabbing';
+});
+window.addEventListener('mouseup', () => {
+    rotando = false;
+    renderer.domElement.style.cursor = 'grab';
+});
+window.addEventListener('mousemove', e => {
+    if (!rotando) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    theta -= dx * 0.007;
+    phi  = Math.max(0.1, Math.min(Math.PI - 0.1, phi - dy * 0.007));
+    sx = e.clientX; sy = e.clientY;
+    actualizarCamara();
+});
+renderer.domElement.addEventListener('wheel', e => {
+    e.preventDefault();
+    radio = Math.max(5, Math.min(70, radio + e.deltaY * 0.015));
+    actualizarCamara();
+}, { passive: false });
+renderer.domElement.addEventListener('dblclick', resetCamera);
+renderer.domElement.style.cursor = 'grab';
+
+function resetCamera() {
+    radio = 22; theta = Math.PI / 4; phi = Math.PI / 3;
+    actualizarCamara();
+}
+
+window.addEventListener('resize', () => {
+    camera.aspect = main.clientWidth / main.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(main.clientWidth, main.clientHeight);
+});
+
+function toggleAxes() {
+    mostrarEjes = !mostrarEjes;
+    grupoEjes.visible = mostrarEjes;
+    document.getElementById('btnAxes').classList.toggle('active', mostrarEjes);
+}
+function toggleGrid() {
+    mostrarGrid = !mostrarGrid;
+    grid.visible = mostrarGrid;
+    document.getElementById('btnGrid').classList.toggle('active', mostrarGrid);
+}
+function toggleLabels() {
+    mostrarEtiquetas = !mostrarEtiquetas;
+    document.getElementById('btnLabels').classList.toggle('active', mostrarEtiquetas);
+    recalcular();
+}
+document.getElementById('btnAxes').classList.add('active');
+document.getElementById('btnGrid').classList.add('active');
+document.getElementById('btnLabels').classList.add('active');
+
+/* =====================================================================
+ *  TABS Y CÁLCULO
+ * ===================================================================== */
+document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('sec-' + tab.dataset.tab).classList.add('active');
+        recalcular();
+    });
+});
+
+function num(id) { return parseFloat(document.getElementById(id).value) || 0; }
+function fmt(n, d = 3) { return Number(n).toFixed(d); }
+function signo(n) { return n >= 0 ? '+ ' + n : '− ' + Math.abs(n); }
+
+function actualizarCoordsPanel(items) {
+    const cont = document.getElementById('coordItems');
+    cont.innerHTML = items.map(i =>
+        `<div class="item"><span class="lbl">${i[0]}</span><span>${i[1]}</span></div>`
+    ).join('');
+}
+
+function toggleSteps(prefix) {
+    const btn = event.target.closest('.steps-toggle');
+    const body = document.getElementById(prefix + '_steps');
+    btn.classList.toggle('open');
+    body.classList.toggle('open');
+}
+
+function recalcular() {
+    limpiarDinamicos();
+    const activa = document.querySelector('.tab.active').dataset.tab;
+
+    /* ============ PUNTO - PLANO ============ */
+    if (activa === 'pp') {
+        const P = [num('pp_x'), num('pp_y'), num('pp_z')];
+        const pl = { A:num('pp_A'), B:num('pp_B'), C:num('pp_C'), D:num('pp_D') };
+        try {
+            const r = distanciaPuntoPlano(P, pl);
+            document.getElementById('pp_res').innerHTML = `${fmt(r.distancia, 4)}<span class="result-unit">u</span>`;
+            document.getElementById('pp_det').innerHTML =
+                `Pie de la perpendicular en <strong>(${r.pie.map(v=>fmt(v,2)).join(', ')})</strong><br>` +
+                `<span class="badge ok">Calculado</span>`;
+
+            // Pasos
+            const sum = pl.A*P[0] + pl.B*P[1] + pl.C*P[2] + pl.D;
+            const den2 = pl.A*pl.A + pl.B*pl.B + pl.C*pl.C;
+            document.getElementById('pp_steps').innerHTML =
+                `<div class="step"><span class="k">①</span> Numerador: |A·x₀ + B·y₀ + C·z₀ + D|</div>` +
+                `<div class="step">  = |${pl.A}·(${P[0]}) <span class="op">+</span> (${pl.B})·(${P[1]}) <span class="op">+</span> (${pl.C})·(${P[2]}) <span class="op">+</span> (${pl.D})|</div>` +
+                `<div class="step">  = |${fmt(sum)}| = <span class="v">${fmt(Math.abs(sum))}</span></div>` +
+                `<div class="step"><span class="k">②</span> Denominador: √(A² + B² + C²)</div>` +
+                `<div class="step">  = √(${pl.A}² + ${pl.B}² + ${pl.C}²) = √${fmt(den2,3)} = <span class="v">${fmt(Math.sqrt(den2))}</span></div>` +
+                `<div class="step"><span class="k">③</span> d = ${fmt(Math.abs(sum))} / ${fmt(Math.sqrt(den2))} = <span class="v">${fmt(r.distancia, 4)}</span></div>`;
+
+            dibujarPlano(pl.A, pl.B, pl.C, pl.D, 0x06b6d4, 0.32, 7, 'π');
+            dibujarPunto(P, 0xef4444, 0.22, `P(${P.join(',')})`);
+            dibujarPunto(r.pie, 0x22c55e, 0.16, `P'`);
+            dibujarSegmentoDistancia(P, r.pie, r.distancia);
+
+            actualizarCoordsPanel([
+                ['Punto P', `(${P.join(', ')})`],
+                ['Plano π', `${pl.A}x ${signo(pl.B)}y ${signo(pl.C)}z ${signo(pl.D)} = 0`],
+                ['Pie P\'', `(${r.pie.map(v=>fmt(v,2)).join(', ')})`],
+                ['Distancia', `${fmt(r.distancia, 4)} u`]
+            ]);
+        } catch (e) {
+            document.getElementById('pp_res').textContent = 'Error';
+            document.getElementById('pp_det').textContent = e.message;
+        }
+    }
+    /* ============ PLANO - PLANO ============ */
+    else if (activa === 'planos') {
+        const p1 = { A:num('pl_A1'), B:num('pl_B1'), C:num('pl_C1'), D:num('pl_D1') };
+        const p2 = { A:num('pl_A2'), B:num('pl_B2'), C:num('pl_C2'), D:num('pl_D2') };
+        const r = distanciaPlanoPlano(p1, p2);
+
+        document.getElementById('pl_res').innerHTML = r.paralelos
+            ? `${fmt(r.distancia, 4)}<span class="result-unit">u</span>`
+            : `—<span class="result-unit"></span>`;
+
+        let det = '';
+        if (!r.paralelos)
+            det = `<span class="badge err">No paralelos</span> Los planos se cortan en una recta.`;
+        else if (r.coincidentes)
+            det = `<span class="badge info">Coincidentes</span> Son el mismo plano.`;
+        else
+            det = `<span class="badge ok">Paralelos</span> Normal común n = (${p1.A}, ${p1.B}, ${p1.C}).`;
+        document.getElementById('pl_det').innerHTML = det;
+
+        // Pasos
+        if (r.paralelos) {
+            const den2 = p1.A*p1.A + p1.B*p1.B + p1.C*p1.C;
+            // calcular D2 normalizado
+            let k = 1;
+            if (p1.A !== 0) k = p2.A / p1.A;
+            else if (p1.B !== 0) k = p2.B / p1.B;
+            else k = p2.C / p1.C;
+            const D2n = p2.D / k;
+            document.getElementById('pl_steps').innerHTML =
+                `<div class="step"><span class="k">①</span> Verificación de paralelismo:</div>` +
+                `<div class="step">  n₁ = (${p1.A}, ${p1.B}, ${p1.C}), n₂ = (${p2.A}, ${p2.B}, ${p2.C})</div>` +
+                (k !== 1 ? `<div class="step">  n₂ = ${fmt(k,2)} · n₁ → normalizamos: D₂' = ${p2.D}/${fmt(k,2)} = <span class="v">${fmt(D2n)}</span></div>` : '') +
+                `<div class="step"><span class="k">②</span> Numerador: |D₁ − D₂${k!==1?'\'':''}| = |${p1.D} − (${fmt(D2n)})| = <span class="v">${fmt(Math.abs(p1.D - D2n))}</span></div>` +
+                `<div class="step"><span class="k">③</span> Denominador: √(${p1.A}² + ${p1.B}² + ${p1.C}²) = <span class="v">${fmt(Math.sqrt(den2))}</span></div>` +
+                `<div class="step"><span class="k">④</span> d = ${fmt(Math.abs(p1.D - D2n))} / ${fmt(Math.sqrt(den2))} = <span class="v">${fmt(r.distancia, 4)}</span></div>`;
+        } else {
+            document.getElementById('pl_steps').innerHTML =
+                `<div class="step">Los vectores normales no son paralelos.</div>` +
+                `<div class="step">n₁ × n₂ ≠ 0 ⇒ los planos se intersectan en una recta.</div>`;
+        }
+
+        dibujarPlano(p1.A, p1.B, p1.C, p1.D, 0x06b6d4, 0.30, 7, 'π₁');
+        dibujarPlano(p2.A, p2.B, p2.C, p2.D, 0xec4899, 0.30, 7, 'π₂');
+
+        if (r.paralelos && !r.coincidentes) {
+            let pt;
+            if (Math.abs(p1.C) > 1e-6) pt = [0, 0, -p1.D/p1.C];
+            else if (Math.abs(p1.B) > 1e-6) pt = [0, -p1.D/p1.B, 0];
+            else pt = [-p1.D/p1.A, 0, 0];
+            const proj = distanciaPuntoPlano(pt, p2);
+            dibujarSegmentoDistancia(pt, proj.pie, r.distancia);
+            dibujarPunto(pt, 0x06b6d4, 0.14);
+            dibujarPunto(proj.pie, 0xec4899, 0.14);
+        }
+
+        actualizarCoordsPanel([
+            ['Plano π₁', `${p1.A}x ${signo(p1.B)}y ${signo(p1.C)}z ${signo(p1.D)} = 0`],
+            ['Plano π₂', `${p2.A}x ${signo(p2.B)}y ${signo(p2.C)}z ${signo(p2.D)} = 0`],
+            ['Normal n', `(${p1.A}, ${p1.B}, ${p1.C})`],
+            ['Distancia', r.paralelos ? `${fmt(r.distancia, 4)} u` : 'No aplica']
+        ]);
+    }
+    /* ============ RECTA - RECTA ============ */
+    else if (activa === 'rectas') {
+        const P1 = [num('r_P1x'), num('r_P1y'), num('r_P1z')];
+        const v1 = [num('r_v1x'), num('r_v1y'), num('r_v1z')];
+        const P2 = [num('r_P2x'), num('r_P2y'), num('r_P2z')];
+        const v2 = [num('r_v2x'), num('r_v2y'), num('r_v2z')];
+        const r = distanciaRectaRecta(P1, v1, P2, v2);
+
+        document.getElementById('r_res').innerHTML = r.paralelas
+            ? `${fmt(r.distancia, 4)}<span class="result-unit">u</span>`
+            : `—<span class="result-unit"></span>`;
+        document.getElementById('r_det').innerHTML = r.paralelas
+            ? `<span class="badge ok">Paralelas</span> Vector director común.`
+            : `<span class="badge err">No paralelas</span> Las rectas se cruzan o se cortan.`;
+
+        if (r.paralelas) {
+            const w = restar(P2, P1);
+            const c = productoCruz(w, v1);
+            const nc = norma(c);
+            const nv = norma(v1);
+            document.getElementById('r_steps').innerHTML =
+                `<div class="step"><span class="k">①</span> w = P₂ − P₁ = (${w.map(v=>fmt(v,1)).join(', ')})</div>` +
+                `<div class="step"><span class="k">②</span> w × v₁ = (${c.map(v=>fmt(v,2)).join(', ')})</div>` +
+                `<div class="step"><span class="k">③</span> |w × v₁| = √(${c.map(v=>fmt(v*v,2)).join(' + ')}) = <span class="v">${fmt(nc, 4)}</span></div>` +
+                `<div class="step"><span class="k">④</span> |v₁| = √(${v1.map(v=>fmt(v*v,2)).join(' + ')}) = <span class="v">${fmt(nv, 4)}</span></div>` +
+                `<div class="step"><span class="k">⑤</span> d = ${fmt(nc, 4)} / ${fmt(nv, 4)} = <span class="v">${fmt(r.distancia, 4)}</span></div>`;
+        }
+
+        dibujarRecta(P1, v1, 0x06b6d4, 9, 'L₁');
+        dibujarRecta(P2, v2, 0xec4899, 9, 'L₂');
+        dibujarPunto(P1, 0x06b6d4, 0.16, 'P₁');
+        dibujarPunto(P2, 0xec4899, 0.16, 'P₂');
+
+        if (r.paralelas) {
+            const w = restar(P2, P1);
+            const t = productoPunto(w, v1) / productoPunto(v1, v1);
+            const pie = [P1[0] + t*v1[0], P1[1] + t*v1[1], P1[2] + t*v1[2]];
+            dibujarSegmentoDistancia(P2, pie, r.distancia);
+            dibujarPunto(pie, 0x22c55e, 0.13);
+        }
+
+        actualizarCoordsPanel([
+            ['L₁ punto', `(${P1.join(', ')})`],
+            ['L₁ dir',   `(${v1.join(', ')})`],
+            ['L₂ punto', `(${P2.join(', ')})`],
+            ['L₂ dir',   `(${v2.join(', ')})`],
+            ['Distancia', r.paralelas ? `${fmt(r.distancia, 4)} u` : 'No aplica']
+        ]);
+    }
+    /* ============ RECTA - PLANO ============ */
+    else if (activa === 'rp') {
+        const P0 = [num('rp_Px'), num('rp_Py'), num('rp_Pz')];
+        const v  = [num('rp_vx'), num('rp_vy'), num('rp_vz')];
+        const pl = { A:num('rp_A'), B:num('rp_B'), C:num('rp_C'), D:num('rp_D') };
+        const r = distanciaRectaPlano(P0, v, pl);
+
+        document.getElementById('rp_res').innerHTML = r.paralelos
+            ? `${fmt(r.distancia, 4)}<span class="result-unit">u</span>`
+            : `—<span class="result-unit"></span>`;
+        document.getElementById('rp_det').innerHTML = r.paralelos
+            ? (r.contenida
+                ? `<span class="badge info">Contenida</span> La recta yace sobre el plano.`
+                : `<span class="badge ok">Paralela</span> v · n = 0 verificado.`)
+            : `<span class="badge err">No paralela</span> La recta corta el plano.`;
+
+        const vn = productoPunto(v, [pl.A, pl.B, pl.C]);
+        if (r.paralelos) {
+            const sum = pl.A*P0[0] + pl.B*P0[1] + pl.C*P0[2] + pl.D;
+            const den2 = pl.A*pl.A + pl.B*pl.B + pl.C*pl.C;
+            document.getElementById('rp_steps').innerHTML =
+                `<div class="step"><span class="k">①</span> v · n = ${v[0]}·${pl.A} + ${v[1]}·${pl.B} + ${v[2]}·${pl.C} = <span class="v">${fmt(vn,3)}</span> (0 → paralelos)</div>` +
+                `<div class="step"><span class="k">②</span> Usamos P₀ y aplicamos la fórmula punto–plano:</div>` +
+                `<div class="step">  |${pl.A}·${P0[0]} ${signo(pl.B*P0[1])} ${signo(pl.C*P0[2])} ${signo(pl.D)}| = <span class="v">${fmt(Math.abs(sum))}</span></div>` +
+                `<div class="step"><span class="k">③</span> Denominador: √(${pl.A}² + ${pl.B}² + ${pl.C}²) = <span class="v">${fmt(Math.sqrt(den2))}</span></div>` +
+                `<div class="step"><span class="k">④</span> d = <span class="v">${fmt(r.distancia, 4)}</span></div>`;
+        } else {
+            document.getElementById('rp_steps').innerHTML =
+                `<div class="step">v · n = <span class="v">${fmt(vn,3)}</span> ≠ 0 → la recta no es paralela al plano.</div>`;
+        }
+
+        dibujarPlano(pl.A, pl.B, pl.C, pl.D, 0x06b6d4, 0.30, 7, 'π');
+        dibujarRecta(P0, v, 0xec4899, 9, 'L');
+        dibujarPunto(P0, 0xec4899, 0.16, 'P₀');
+
+        if (r.paralelos && !r.contenida) {
+            const r2 = distanciaPuntoPlano(P0, pl);
+            dibujarSegmentoDistancia(P0, r2.pie, r.distancia);
+            dibujarPunto(r2.pie, 0x22c55e, 0.14, 'P\'');
+        }
+
+        actualizarCoordsPanel([
+            ['Recta L', `P₀ = (${P0.join(', ')})`],
+            ['Dir. v', `(${v.join(', ')})`],
+            ['Plano π', `${pl.A}x ${signo(pl.B)}y ${signo(pl.C)}z ${signo(pl.D)} = 0`],
+            ['v · n', fmt(vn, 3)],
+            ['Distancia', r.paralelos ? `${fmt(r.distancia, 4)} u` : 'No aplica']
+        ]);
+    }
+}
+
+function cargarEjemploPP(x,y,z, A,B,C,D) {
+    document.getElementById('pp_x').value = x;
+    document.getElementById('pp_y').value = y;
+    document.getElementById('pp_z').value = z;
+    document.getElementById('pp_A').value = A;
+    document.getElementById('pp_B').value = B;
+    document.getElementById('pp_C').value = C;
+    document.getElementById('pp_D').value = D;
+    recalcular();
+}
+function cargarEjemploPL(A1,B1,C1,D1, A2,B2,C2,D2) {
+    document.getElementById('pl_A1').value = A1;
+    document.getElementById('pl_B1').value = B1;
+    document.getElementById('pl_C1').value = C1;
+    document.getElementById('pl_D1').value = D1;
+    document.getElementById('pl_A2').value = A2;
+    document.getElementById('pl_B2').value = B2;
+    document.getElementById('pl_C2').value = C2;
+    document.getElementById('pl_D2').value = D2;
+    recalcular();
+}
+
+document.querySelectorAll('input[type="number"]').forEach(inp => {
+    inp.addEventListener('input', recalcular);
+});
+
+/* =====================================================================
+ *  LOOP DE RENDER
+ * ===================================================================== */
+let tiempo = 0;
+function animar() {
+    requestAnimationFrame(animar);
+    tiempo += 0.01;
+    luzAcento.intensity = 0.5 + Math.sin(tiempo) * 0.1;
+    renderer.render(scene, camera);
+}
+animar();
+recalcular();
+
+/* =====================================================================
+ *  MODAL DE BIENVENIDA — fade in / fade out
+ * ===================================================================== */
+(function () {
+    const overlay = document.getElementById('introModal');
+    const closeBtn = document.getElementById('closeModalBtn');
+    const openBtn = document.getElementById('openInfoBtn');
+
+    function showModal() {
+        overlay.classList.remove('closing');
+        overlay.classList.add('show');
+        document.body.style.overflow = 'hidden';
+    }
+    function hideModal() {
+        overlay.classList.add('closing');
+        overlay.classList.remove('show');
+        setTimeout(() => {
+            overlay.classList.remove('closing');
+            document.body.style.overflow = '';
+            // Disparar resize para que Three.js se ajuste tras el modal
+            window.dispatchEvent(new Event('resize'));
+        }, 420);
+    }
+
+    // Mostrar modal al cargar (pequeño delay para que se aprecie el fade-in)
+    window.addEventListener('load', () => {
+        setTimeout(showModal, 120);
+    });
+
+    closeBtn.addEventListener('click', hideModal);
+    openBtn.addEventListener('click', showModal);
+
+    // Cerrar haciendo clic en el fondo
+    overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) hideModal();
+    });
+
+    // Cerrar con ESC
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && overlay.classList.contains('show')) hideModal();
+    });
+})();
+</script>
+</body>
+</html>
